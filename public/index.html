@@ -156,6 +156,25 @@ body.noanim *{animation:none!important;transition:none!important}
 @keyframes banner{0%{opacity:0;transform:translateX(-40px)}20%,80%{opacity:1;transform:none}100%{opacity:.6}}
 .confetti{position:fixed;top:0;width:8px;height:12px;pointer-events:none;animation:fall var(--dur) var(--delay) linear both}
 @keyframes fall{to{transform:translateY(100vh) rotate(720deg);opacity:0}}
+body[data-theme=ocean]{--ink:#e4f6ff;--dim:#93b6c8;--bg:#061a2b;--card:#0d2a42;--line:#24506e;--brass:#5fd0e0;--ghost:#8ff0c8;--field:#08202f;color-scheme:dark}
+body[data-theme=lava]{--ink:#ffe9dc;--dim:#c79a88;--bg:#1a0806;--card:#2d110c;--line:#6b2c1c;--brass:#ff8a3d;--ghost:#ffd166;--field:#200b07;color-scheme:dark}
+body[data-theme=gold]{--ink:#fff3cf;--dim:#c3ad78;--bg:#17120a;--card:#2a2112;--line:#6d5626;--brass:#ffd24a;--ghost:#ffe9a0;--field:#1d170c;color-scheme:dark}
+body[data-theme=retro]{--ink:#e0f8cf;--dim:#9bbc8f;--bg:#0f380f;--card:#1f4a1f;--line:#3f6b3f;--brass:#b7d84a;--ghost:#e0f8a0;--field:#0f380f;color-scheme:dark}
+body[data-theme=sakura]{--ink:#4a2433;--dim:#85606e;--bg:#fdeef3;--card:#ffffff;--line:#e8bccb;--brass:#b03a66;--ghost:#7a3d8f;--field:#ffffff;color-scheme:light}
+body[data-theme=mint]{--ink:#163a33;--dim:#4f6f68;--bg:#e8f8f3;--card:#ffffff;--line:#b4dcd0;--brass:#08705a;--ghost:#1f5fa8;--field:#ffffff;color-scheme:light}
+body[data-theme=contrast]{--ink:#ffffff;--dim:#dddddd;--bg:#000000;--card:#000000;--line:#ffffff;--brass:#ffd400;--ghost:#00ffff;--field:#000000;color-scheme:dark}
+body[data-theme=sakura] :is(.go,.on),body[data-theme=mint] :is(.go,.on){color:#fff}
+body[data-board=felt]{--felt:radial-gradient(ellipse,#24533f,#10291f);--rim:#3b2416}
+body[data-board=red]{--felt:radial-gradient(ellipse,#7a1f2b,#2e0a10);--rim:#2a1710}
+body[data-board=blue]{--felt:radial-gradient(ellipse,#1f4d7a,#0a1a30);--rim:#22303f}
+body[data-board=wood]{--felt:repeating-linear-gradient(90deg,#0000 0 58px,#0005 58px 60px),linear-gradient(#8a5a32,#5a371c);--rim:#3a2210}
+body[data-board=stone]{--felt:repeating-linear-gradient(0deg,#0000 0 46px,#0006 46px 49px),repeating-linear-gradient(90deg,#0000 0 70px,#0006 70px 73px),radial-gradient(#6a6f73,#34383c);--rim:#22262a}
+body[data-board=map]{--felt:repeating-linear-gradient(0deg,#0000 0 38px,#7a5a2c55 38px 39px),repeating-linear-gradient(90deg,#0000 0 38px,#7a5a2c55 38px 39px),radial-gradient(#d9c28f,#a98b55);--rim:#5a3d1c}
+body[data-board=space]{--felt:radial-gradient(#fff 1px,#0000 2px) 0 0/47px 53px,radial-gradient(#9cf 1px,#0000 2px) 23px 31px/71px 67px,radial-gradient(ellipse,#2a1a55,#05030f);--rim:#1b1740}
+body[data-board=marble]{--felt:linear-gradient(115deg,#0000 42%,#8884 43%,#0000 45% 68%,#8883 69%,#0000 72%),radial-gradient(#f4f2ee,#c9c6c0);--rim:#8d877d}
+body[data-board] :is(canvas#table,#mirror){background:var(--felt);border-color:var(--rim)}
+#story{width:min(560px,var(--fw) - 8px);max-height:calc(var(--fh) - 8px)}
+#storyView p{white-space:pre-wrap;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -166,7 +185,7 @@ body.noanim *{animation:none!important;transition:none!important}
 <div id="frame"><div id="stage">
 <main>
 <section>
-<div class="row bar"><h1>TRPG</h1><button id="openBattle" class="go">전투</button><button id="openSettings">설정</button><button id="role" hidden></button></div>
+<div class="row bar"><h1>TRPG</h1><button id="openBattle" class="go">전투</button><button id="openStory">이야기</button><button id="openSettings">설정</button><button id="role" hidden></button></div>
 <div id="slot" role="group" aria-label="내 플레이어"></div>
 <canvas id="table" width="900" height="560" aria-label="주사위 판"></canvas>
 <p id="total" role="status">주사위를 골라 올려 주세요</p>
@@ -188,21 +207,28 @@ body.noanim *{animation:none!important;transition:none!important}
 <div id="clip" tabindex="0" role="button" aria-label="클립보드 옮기기"></div>
 <div class="tools"><div><button id="mMini">최소화</button></div><div><button id="mFull">전체</button><button id="mRight">오른쪽</button></div></div>
 <div class="paper"><h2>스토리보드</h2>
-<div class="row"><button id="addScene">장면</button><button id="addFork">갈림길</button><button id="copy">복사</button><button id="undo" hidden>삭제 취소</button><span id="status" role="status"></span></div>
+<div class="row"><button id="playStory" class="go">실행</button><button id="addScene">장면</button><button id="addFork">갈림길</button><button id="addMission">미션</button><button id="copy">복사</button><button id="undo" hidden>삭제 취소</button><span id="status" role="status"></span></div>
 <textarea id="out" hidden readonly></textarea><div id="cards"></div></div>
 </section>
 </div>
 <dialog id="settings" aria-label="설정">
 <div class="row" style="justify-content:space-between;margin:0"><h2>설정</h2><button id="closeSettings">닫기</button></div>
 <div class="row"><label for="ratio">화면 비율</label><select id="ratio" style="flex:1"><option value="r169">16 : 9 (가로)</option><option value="r916">9 : 16 (세로)</option></select></div>
-<div class="row"><label for="theme">테마</label><select id="theme" style="flex:1"><option value="dark">어둠</option><option value="light">밝음</option><option value="parchment">양피지</option><option value="forest">숲</option><option value="night">밤하늘</option></select></div>
+<div class="row"><label for="theme">테마</label><select id="theme" style="flex:1"><option value="dark">어둠</option><option value="light">밝음</option><option value="parchment">양피지</option><option value="forest">숲</option><option value="night">밤하늘</option><option value="ocean">바다</option><option value="lava">용암</option><option value="gold">황금 궁전</option><option value="retro">레트로 게임기</option><option value="sakura">벚꽃</option><option value="mint">민트</option><option value="contrast">고대비</option></select></div>
 <div class="row"><label for="statview">스탯 표시</label><select id="statview" style="flex:1"><option value="hex">육각형 표</option><option value="num">숫자</option></select></div>
 <details class="c gm" id="handover" open><summary>GM 양도</summary>
 <div class="row"><select id="heir" aria-label="GM을 넘겨받을 PC" style="flex:1"></select><button id="give">양도</button></div>
 <p id="giveNote" role="status">양도하면 이 화면은 PC 화면으로 바뀌어요. 몬스터와 스토리보드도 함께 넘어가요.</p></details>
 <details class="c"><summary>화면</summary>
 <div class="row"><label for="font">글자 크기</label><select id="font" style="flex:1"><option value="small">작게</option><option value="normal">보통</option><option value="large">크게</option></select></div>
+<div class="row"><label for="boardLook">주사위 판</label><select id="boardLook" style="flex:1"><option value="felt">초록 펠트</option><option value="red">붉은 벨벳</option><option value="blue">푸른 펠트</option><option value="wood">나무 탁자</option><option value="stone">돌바닥</option><option value="map">낡은 지도</option><option value="space">우주</option><option value="marble">흰 대리석</option></select></div>
 <div class="row"><label><input type="checkbox" id="noanim"> 화면 효과 끄기</label></div></details>
+<details class="c"><summary>편리 기능</summary>
+<div class="row"><label><input type="checkbox" id="autoOpen"> 전투가 시작되면 창 자동 열기</label></div>
+<div class="row"><label><input type="checkbox" id="wake"> 화면 꺼짐 방지</label><span id="wakeNote" role="status"></span></div>
+<div class="row"><label><input type="checkbox" id="vibrate"> 피격 시 진동 (지원 기기)</label></div>
+<div class="row gm"><label><input type="checkbox" id="autoGo"> 모두 고르면 자동 진행</label></div>
+<div class="row gm"><button id="foldAll">카드 모두 접기</button><button id="openAll">모두 펼치기</button></div></details>
 <details class="c gm"><summary>전투 규칙</summary><div id="rules"></div></details>
 <details class="c gm"><summary>데이터 관리</summary>
 <div class="row"><button id="healAll">모두 HP·MP 회복</button><button id="backup">백업 저장</button></div>
@@ -231,9 +257,9 @@ const row=(...k)=>node('div',{className:'row'},...k);
 const load=(k,d)=>{try{const s=JSON.parse(localStorage.getItem(k));if(Array.isArray(s))return s}catch(e){}return d};
 const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){$('status').textContent='저장 안 됨'}if(k!=='monsters'&&k!=='scenes')push()};
 // 기기 간 공유: 캠페인을 만든 사람(GM)이 플레이어 정보를 올리고, PC는 자리를 하나씩 맡습니다
-let db=null,me=null,owner=true,ready=false,claims={},timer=0,notice='',viewOnly=false,B=load('battle',[null])[0];
-function push(){if(!db||!owner||!ready)return;clearTimeout(timer);timer=setTimeout(()=>db.doc('sheet/main').set({json:JSON.stringify({players,stats:STATS,formulas:FORMS,bonus:TABLE,adj:ADJ,dmg:DMG,battle:B,items:ITEMS})}).catch(()=>{$('total').textContent='공유 저장에 실패했어요'}),600)}
-function pull(d){players=d.players||[];B=d.battle||null;[[STATS,d.stats],[FORMS,d.formulas],[TABLE,d.bonus],[DMG,d.dmg],[ITEMS,d.items]].forEach(([a,v])=>{if(v)a.splice(0,a.length,...v)});Object.assign(ADJ,d.adj||{})}
+let db=null,me=null,owner=true,ready=false,claims={},timer=0,notice='',viewOnly=false,B=load('battle',[null])[0],STORY=load('story',[null])[0];
+function push(){if(!db||!owner||!ready)return;clearTimeout(timer);timer=setTimeout(()=>db.doc('sheet/main').set({json:JSON.stringify({players,stats:STATS,formulas:FORMS,bonus:TABLE,adj:ADJ,dmg:DMG,battle:B,story:STORY,items:ITEMS})}).catch(()=>{$('total').textContent='공유 저장에 실패했어요'}),600)}
+function pull(d){players=d.players||[];B=d.battle||null;STORY=d.story||null;[[STATS,d.stats],[FORMS,d.formulas],[TABLE,d.bonus],[DMG,d.dmg],[ITEMS,d.items]].forEach(([a,v])=>{if(v)a.splice(0,a.length,...v)});Object.assign(ADJ,d.adj||{})}
 const mySlot=()=>{for(let i=0;i<8;i++)if(claims[i]===me)return i;return-1};
 async function claim(n){notice='';try{const old=mySlot();
 if(n>=0){const ref=db.doc('slots/p'+n),r=await ref.acquire({holder:me,ttlMs:5000}),s=r.acquired?await ref.get():null;
@@ -369,7 +395,7 @@ if(n<0){box.append(node('p',{textContent:'위에서 플레이어를 눌러 주�
 const cv=node('canvas',{width:300,height:260});cv.style.cssText='display:block;width:100%;max-width:320px;margin:8px auto';
 box.append(node('div',{className:'card-box'},node('h2',{textContent:who(u,n)}),node('p',{textContent:u.race||'종족 없음'}),node('p',{textContent:hp(u)}),node('p',{textContent:'금화 '+(Number(u.gold??100000)||0)+'닢'}),cv));const grid=node('div',{className:'skill-grid'});(u.skills||[]).slice(0,4).forEach(s=>{const k=u.skills.indexOf(s),b=node('div',{className:'skill',role:'button',tabIndex:0,title:'누르면 대미지 굴림',onclick:()=>ask(n,k),onkeydown:e=>{if(e.key==='Enter')ask(n,k)}},node('div',{textContent:(s.name||'새 기술')+(Number(s.mp)?' (MP '+s.mp+')':'')}));if((Number(s.mp)||0)>curMp(u))b.style.opacity=.4;if(Number(s.charge)>0)b.append(node('small',{textContent:'차징'}));grid.append(b)});box.append(grid);
 if(statView==='num')cv.replaceWith(numStats(u));else{hex(u,cv);spread(u,cv)}
-const nm=node('input',{value:u.name||'',placeholder:'플레이어 이름',maxLength:12,onchange:()=>rename(n,nm.value.trim())});nm.setAttribute('aria-label','플레이어 이름');box.prepend(row('이름',nm));box.append(gearBox(u,n,false))}
+const nm=node('input',{value:u.name||'',placeholder:'플레이어 이름',maxLength:12,onchange:()=>rename(n,nm.value.trim())});nm.setAttribute('aria-label','플레이어 이름');box.prepend(row('이름',nm));box.append(node('p',{textContent:'레벨 '+(Number(u.level)||0)+' · 도구: '+((u.tools||[]).filter(t=>t.name&&Number(t.n)>0).map(t=>t.name+' ×'+t.n).join(', ')||'없음')}),gearBox(u,n,false))}
 function draw(){if(pc){pcView();duel();return}
 setTimeout(()=>{if(db&&owner&&!pc&&tab==='p')$('list').append(act('PC 선택 모두 해제',()=>{for(let i=0;i<8;i++)db.doc('slots/p'+i).set({uid:''}).catch(()=>{})}))},0);const m=tab==='m',arr=m?monsters:players,list=$('list');list.textContent='';
 [['tabP','p'],['tabM','m'],['tabR','r'],['tabE','e'],['tabS','s']].forEach(([id,v])=>$(id).className=tab===v?'on':'');
@@ -392,7 +418,7 @@ const names=u.race&&!RACES.includes(u.race)?[...RACES,u.race]:RACES,race=node('s
 const grid=node('div',{className:'stats'});STATS.forEach(([k,kr])=>{u.base[k]??=5;const o=node('span');outs.push([k,o]);grid.append(node('label',{title:kr},k,field(u.base,k,k,'number',up),o))});
 cv=node('canvas',{width:300,height:260,hidden:!u.chart});cv.style.cssText='display:block;width:100%;max-width:280px;margin:auto';
 card.append(row(field(u,'name','이름','text',up),race,act('종족 랜덤',function(){const btn=this;if(!RACES.length){btn.textContent='종족 탭에서 먼저 추가';return}const r=()=>RACES[Math.floor(Math.random()*RACES.length)],pick=r();u.race=pick;save();btn.disabled=true;race.classList.remove('pop');
-let t=0;const timer=setInterval(()=>{if(++t<14){race.value=r();return}clearInterval(timer);race.value=pick;race.classList.add('pop');btn.disabled=false;calc()},70)})),row('금화',gold(u,up),'닢'),row('HP',hp,maxHp,'MP',mp,maxMp,info),grid,
+let t=0;const timer=setInterval(()=>{if(++t<14){race.value=r();return}clearInterval(timer);race.value=pick;race.classList.add('pop');btn.disabled=false;calc()},70)})),row('금화',gold(u,up),'닢','레벨',field(u,'level','레벨 (기본 0)','number',up)),row('HP',hp,maxHp,'MP',mp,maxMp,info),grid,
 row(act('스탯 랜덤',function(){if(window.statRoll){statRoll(u);return}const btn=this,r=()=>1+Math.floor(Math.random()*20),inputs=grid.querySelectorAll('input');
 const old=STATS.map(([k])=>final(u,k)),now=[...old];
 STATS.forEach(([k])=>u.base[k]=r());u.chart=true;cv.hidden=false;save();btn.disabled=true;
@@ -411,7 +437,7 @@ const dl=['D4','D6','D8','D10','D12','D20'],go=(d,k,t)=>rollCheck(d,bonus(u,k),w
 const keys=STATS.map(x=>x[0]);u.mstat??='INT';u.dstat??='STR';u.weapon='D'+die('weapon');u.magic='D'+die('magic');
 more.append(row('물리',select(keys,u,'phys','물리 명중 스탯',save),act('명중',()=>go(20,u.phys||'STR','물리 명중')),select(dl,u,'weapon','무기 주사위',save),act('피해',()=>go(die('weapon'),u.dstat,'물리 피해')),select(keys,u,'dstat','물리 피해 스탯',save)),
 row('마법',act('명중',()=>go(20,u.mstat,'마법 명중')),select(dl,u,'magic','마법 주사위',save),act('피해',()=>go(die('magic'),u.mstat,'마법 피해')),select(keys,u,'mstat','마법 스탯',save)));card.append(more)}
-if(!m)card.append(gearBox(u,i,true));
+if(!m){u.tools??=[];card.append(panel('도구',...u.tools.map((t,k)=>row(field(t,'name','도구 이름','text',save),field(t,'n','개수','number',save),act('×',()=>{u.tools.splice(k,1);save();draw()}))),row(act('도구 추가',()=>{u.tools.push({name:'',n:1});save();draw()}))),gearBox(u,i,true))}
 skills(u,card);card.append(row(act('삭제',function(){if(this.textContent!=='정말 삭제'){this.textContent='정말 삭제';return}leave(card,()=>{const k=arr.indexOf(u);if(k>=0)arr.splice(k,1);save();draw()})})));
 list.append(card);calc();if(grow===u){grow=null;spread(u,cv)}});duel()}
 function duel(){const all=[];[[players,false],[pc?[]:monsters,true]].forEach(([arr,m])=>arr.forEach((u,i)=>(u.skills||[]).forEach(s=>all.push({s,who:who(u,i,m),agi:m?Number(u.agi)||0:final(u,'AGI')}))));
@@ -427,18 +453,37 @@ $('addOne').onclick=()=>{if(tab!=='m'&&players.length>=8){$('addOne').textConten
 let scenes=load('scenes',[{title:'',place:'',body:'',clue:''}]),removed=null;
 const keepS=()=>store('scenes',scenes);
 const F=[['title','장면 제목'],['place','장소와 등장인물'],['body','무슨 일이 일어나는지','area'],['clue','단서','area']];
-const label=i=>{const f=scenes[i].type==='fork';return(f?'갈림길 ':'장면 ')+scenes.slice(0,i+1).filter(s=>(s.type==='fork')===f).length};
+const label=i=>{const t=scenes[i].type;return({fork:'갈림길 ',mission:'미션 '}[t]||'장면 ')+scenes.slice(0,i+1).filter(s=>s.type===t).length};
+// 미션: 비어 있거나 0 이하인 값은 조건·보상에서 뺍니다
+const needOf=s=>({level:Math.max(0,Number(s.level)||0),tools:(s.tools||[]).filter(t=>t.name?.trim()&&Number(t.n)>0).map(t=>({name:t.name.trim(),n:Number(t.n)}))});
+const rewardsOf=s=>(s.rewards||[]).filter(r=>Number(r.n)>0&&(r.kind==='금화'||r.name?.trim()));
+const needText=q=>'필요 도구: '+(q.tools.map(t=>t.name+' ×'+t.n).join(', ')||'X')+' / '+q.level+'레벨 이상';
+const rewardText=l=>'보상: '+(l.map(r=>r.kind==='금화'?'금화 '+Number(r.n)+'닢':r.name.trim()+' ×'+Number(r.n)).join(', ')||'0개');
+const lacks=(u,q)=>[...((Number(u.level)||0)<q.level?['레벨 '+q.level]:[]),...q.tools.filter(t=>(u.tools||[]).filter(o=>o.name?.trim()===t.name).reduce((v,o)=>v+(Number(o.n)||0),0)<t.n).map(t=>t.name+' ×'+t.n)];
+function missionFields(s){s.tools??=[];s.rewards??=[];const redo=()=>{keepS();render()};
+const del=(l,i)=>act('×',()=>{l.splice(i,1);redo()});
+return node('div',{},row('필요 레벨',field(s,'level','필요 레벨 (비우면 0)','number',keepS)),
+row('필요 도구',act('도구 추가',()=>{s.tools.push({name:'',n:1});redo()})),
+...s.tools.map((t,i)=>row(field(t,'name','도구 이름','text',keepS),field(t,'n','개수','number',keepS),del(s.tools,i))),
+row('보상',act('보상 추가',()=>{s.rewards.push({kind:'도구',name:'',n:1});redo()})),
+...s.rewards.map((r,i)=>row(select(['도구','금화','장비'],r,'kind','보상 종류',()=>{r.name='';redo()}),
+...(r.kind==='금화'?[]:[r.kind==='장비'?select(['',...ITEMS.map(x=>x.name)],r,'name','장비 선택',keepS):field(r,'name','도구 이름','text',keepS)]),
+field(r,'n',r.kind==='금화'?'금액':'개수','number',keepS),del(s.rewards,i))))}
+const sid=s=>s.id??=Date.now()+'-'+Math.random().toString(36).slice(2,7);
+function nextSelect(s,o){const el=node('select');el.setAttribute('aria-label','다음 장면');el.add(new Option('다음: 순서대로',''));
+scenes.forEach((x,i)=>{if(x!==s)el.add(new Option('다음: '+label(i)+' '+(x.title||x.q||''),sid(x)))});el.value=o.next||'';el.style.width='100%';el.onchange=()=>{o.next=el.value;keepS()};return el}
 function render(){const box=$('cards');box.textContent='';scenes.forEach((s,i)=>{const swap=j=>{[scenes[i],scenes[j]]=[scenes[j],scenes[i]];keepS();render()};
 const up=act('▲',()=>swap(i-1)),down=act('▼',()=>swap(i+1));up.disabled=!i;down.disabled=i===scenes.length-1;
 const card=node('div',{className:'card'},row(node('strong',{textContent:label(i)}),up,down,act('삭제',()=>leave(card,()=>{const k=scenes.indexOf(s);if(k<0)return;removed=[k,scenes.splice(k,1)[0]];seen.delete(s);$('undo').hidden=false;keepS();render()}))));
 if(s.type==='fork'){const paths=node('div',{className:'paths'});s.choices.forEach((o,n)=>{const del=act('선택지 삭제',()=>{s.choices.splice(n,1);keepS();render()});del.disabled=s.choices.length<=2;
-paths.append(node('div',{},node('strong',{textContent:'선택 '+(n+1)}),field(o,'c','선택','text',keepS),field(o,'r','결과','area',keepS),del))});
+paths.append(node('div',{},node('strong',{textContent:'선택 '+(n+1)}),field(o,'c','선택','text',keepS),field(o,'r','결과','area',keepS),nextSelect(s,o),del))});
 card.append(field(s,'q','갈라지는 상황','text',keepS),paths,act('선택지 추가',()=>{s.choices.push({c:'',r:''});keepS();render()}))}
-else F.forEach(([k,t,type])=>card.append(field(s,k,t,type,keepS)));fresh(card,s);box.append(card)})}
+else{F.forEach(([k,t,type])=>card.append(field(s,k,t,type,keepS)));if(s.type==='mission')card.append(missionFields(s))}fresh(card,s);box.append(card)})}
 $('addScene').onclick=()=>{scenes.push({title:'',place:'',body:'',clue:''});keepS();render()};
 $('addFork').onclick=()=>{scenes.push({type:'fork',q:'',choices:[{c:'',r:''},{c:'',r:''}]});keepS();render()};
+$('addMission').onclick=()=>{scenes.push({type:'mission',title:'',place:'',body:'',clue:'',level:'',tools:[],rewards:[]});keepS();render()};
 $('undo').onclick=()=>{if(removed){scenes.splice(removed[0],0,removed[1]);removed=null;$('undo').hidden=true;keepS();render()}};
-$('copy').onclick=async()=>{const text=scenes.map((s,i)=>'['+label(i)+'] '+(s.type==='fork'?s.q+'\n'+s.choices.map((o,n)=>'선택 '+(n+1)+': '+o.c+' → '+o.r).join('\n'):F.map(([k,l])=>l+': '+(s[k]||'')).join('\n'))).join('\n\n');
+$('copy').onclick=async()=>{const text=scenes.map((s,i)=>'['+label(i)+'] '+(s.type==='fork'?s.q+'\n'+s.choices.map((o,n)=>'선택 '+(n+1)+': '+o.c+' → '+o.r).join('\n'):F.map(([k,l])=>l+': '+(s[k]||'')).join('\n')+(s.type==='mission'?'\n'+needText(needOf(s))+'\n'+rewardText(rewardsOf(s)):''))).join('\n\n');
 try{await navigator.clipboard.writeText(text);$('status').textContent='복사됨'}catch(e){$('out').hidden=false;$('out').value=text;$('out').select()}};
 const board=$('board'),clip=$('clip');const frame=$('frame');let x=frame.clientWidth-250,y=frame.clientHeight-60,mode='mini',grab=null;
 function place(){x=Math.max(0,Math.min(x,frame.clientWidth-board.offsetWidth));y=Math.max(8,Math.min(y,frame.clientHeight-board.offsetHeight-4));board.style.left=x+'px';board.style.top=y+'px'}
@@ -476,7 +521,7 @@ function turn(v, axis, angle) {
 const ring = (n, r, z) => Array.from({length: n}, (_, i) => [r*Math.cos(i*2*Math.PI/n), r*Math.sin(i*2*Math.PI/n), z]);
 const signs = [-1, 1];
 function points(d) {
-  const f = 1.618, q = 1/f, rot = (x,y,z) => [[x,y,z],[z,x,y],[y,z,x]];
+  const f = (1 + Math.sqrt(5)) / 2, q = 1/f, rot = (x,y,z) => [[x,y,z],[z,x,y],[y,z,x]];
   const cube = signs.flatMap(x => signs.flatMap(y => signs.map(z => [x,y,z])));
   if (d === 2) return [...ring(14, 1, .25), ...ring(14, 1, -.25)];
   if (d === 3) return [...ring(3, 1, .8), ...ring(3, 1, -.8)];
@@ -615,6 +660,65 @@ $('give').onclick=async()=>{const to=$('heir').value;if(!to)return;if(sure!==to)
 $('give').disabled=true;try{await api('transfer',{to,local:{players,monsters,scenes,stats:STATS,raceAdj:[ADJ],races:RACES,formulas:FORMS,bonus:TABLE,damage:DMG,battle:[B],items:ITEMS,rules:[RULES]}});location.reload()}catch(e){$('give').disabled=false;$('giveNote').textContent='양도하지 못했어요. 상대가 접속 중인지 확인해 주세요.'}};
 claude.use('user').then(async u=>{if(await u.isOwner())(await claude.use('db')).doc('sheet/table').onSnapshot(s=>{if(s.exists)showDice(JSON.parse(s.data().json))})});
 </script>
+<dialog id="story" aria-label="이야기">
+<div class="row" style="justify-content:space-between;margin:0"><h2>이야기</h2><button id="closeStory">닫기</button></div>
+<div id="storyView"></div>
+</dialog>
+<script>
+// ----- 이야기 실행: GM이 진행하고, 공개한 내용만 플레이어에게 보냅니다 -----
+(()=>{
+const box=$('story'),isGm=()=>!!netState()?.me.gm;
+let last='',opened=null,voted='',sel=new Set(),selAt='';
+function pay(s){const ids=[...sel].filter(i=>players[i]&&!lacks(players[i],needOf(s)).length);if(!ids.length)return;
+const list=rewardsOf(s);ids.forEach(i=>{const u=players[i];list.forEach(r=>{const n=Number(r.n);
+if(r.kind==='금화')u.gold=(Number(u.gold??100000)||0)+n;
+else if(r.kind==='도구'){u.tools??=[];const name=r.name.trim(),o=u.tools.find(t=>t.name?.trim()===name);if(o)o.n=(Number(o.n)||0)+n;else u.tools.push({name,n})}
+else{const t=ITEMS.find(x=>x.name===r.name);if(t){u.inv??=[];for(let k=0;k<Math.min(n,20);k++)u.inv.push({uid:Date.now()+Math.random(),name:t.name,type:t.type,stat:t.stat,val:Number(t.val)||0,max:Number(t.dur),dur:Number(t.dur),on:false})}}})});
+STORY.paid??={};(STORY.paid[s.id]??=[]).push(...ids);sel.clear();save();draw();keep()}
+function mission(card,v,gm){card.append(node('p',{textContent:needText(v.need)}),node('p',{textContent:rewardText(v.rewards)}));
+if(selAt!==STORY.cur){selAt=STORY.cur;sel.clear()}
+const mine=gm?-1:mySlot();players.forEach((u,i)=>{if(!gm&&i!==mine)return;const miss=lacks(u,v.need),done=v.paid.includes(i);
+const text=who(u,i)+': '+(done?'완료 (보상 받음)':miss.length?'부족 - '+miss.join(', '):'참가 가능');
+if(!gm||done||miss.length){card.append(node('p',{textContent:text}));return}
+const c=node('input',{type:'checkbox',checked:sel.has(i),onchange:()=>c.checked?sel.add(i):sel.delete(i)});card.append(row(node('label',{},c,' '+text)))});
+if(gm){const b=act('미션 완료 · 보상 지급',()=>pay(scenes[at()]));b.className='go';card.append(row(b))}}
+const at=()=>scenes.findIndex(x=>x.id===STORY?.cur);
+function view(){const i=at(),s=scenes[i];if(!s)return null;
+if(s.type==='fork'){const c=s.choices[STORY.picked];return{fork:true,head:label(i),q:s.q,choices:s.choices.map(o=>o.c),picked:STORY.picked,result:c?c.r:''}}
+return{head:label(i),...(s.type==='mission'?{need:needOf(s),rewards:rewardsOf(s),paid:STORY.paid?.[s.id]||[]}:{}),title:s.title,place:s.place,body:s.body,clue:STORY.clue?s.clue:''}}
+const keep=()=>{STORY&&(STORY.view=view());store('story',[STORY]);push();paint()};
+function go(id,back){if(!back)STORY.hist.push(STORY.cur);Object.assign(STORY,{cur:id,clue:false,picked:null,votes:{},n:STORY.n+1});keep()}
+function start(){if(!scenes.length){$('status').textContent='장면을 먼저 만들어 주세요';return}
+scenes.forEach(sid);keepS();if(!STORY||at()<0){STORY={id:Date.now(),cur:scenes[0].id,clue:false,picked:null,votes:{},hist:[],n:0}}keep();show()}
+function nextId(){const i=at(),s=scenes[i],c=s.type==='fork'&&s.choices[STORY.picked];
+const to=c&&c.next&&scenes.find(x=>x.id===c.next);const n=to||scenes[i+1];return n?sid(n):null}
+function paint(){const el=$('storyView'),v=STORY&&STORY.view,gm=isGm();el.textContent='';
+if(!v){el.append(node('p',{textContent:gm?'클립보드의 "실행"을 눌러 시작해 주세요.':'진행 중인 이야기가 없어요.'}));if(gm)el.append(row(act('처음부터 실행',start)));return}
+const card=node('div',{className:'card-box'},node('strong',{textContent:v.head}));el.append(card);
+if(!v.fork){card.append(node('h2',{textContent:v.title||'제목 없는 장면'}));if(v.place)card.append(node('p',{textContent:'📍 '+v.place}));card.append(node('p',{textContent:v.body||''}));if(v.clue)card.append(node('p',{textContent:'🔎 단서: '+v.clue}));if(v.need)mission(card,v,gm)}
+else{card.append(node('h2',{textContent:v.q||'갈림길'}));const votes=Object.values(STORY.votes||{});
+v.choices.forEach((t,k)=>{const count=votes.filter(x=>x===k).length,mine=gm?false:voted===STORY.n+':'+k;
+const b=act((k+1)+'. '+(t||'선택 '+(k+1))+(count?' ('+count+'표)':''),()=>{if(gm){STORY.picked=k;keep()}else vote(k)});b.style.width='100%';b.className=v.picked===k||mine?'on':'';
+b.disabled=!gm&&(v.picked!=null||!db||mySlot()<0);card.append(row(b))});
+if(v.picked!=null)card.append(node('p',{textContent:'➜ '+(v.result||'')}));else if(!gm)card.append(node('p',{textContent:mySlot()<0?'자리를 고르면 투표할 수 있어요.':'원하는 선택에 투표해 주세요. 결정은 GM이 해요.'}))}
+if(!gm)return;
+const s=scenes[at()];if(!s)return;
+if(s.type!=='fork'&&s.clue)card.append(node('p',{textContent:STORY.clue?'단서 공개됨':'(GM만 보임) 단서: '+s.clue}),row(act(STORY.clue?'단서 숨기기':'단서 공개',()=>{STORY.clue=!STORY.clue;keep()})));
+const prev=act('이전',()=>go(STORY.hist.pop(),true)),next=act('다음',()=>{const id=nextId();if(id)go(id)});prev.disabled=!STORY.hist.length;next.disabled=!nextId()||(s.type==='fork'&&STORY.picked==null);next.className='go';
+const jump=node('select');jump.setAttribute('aria-label','장면 바로 가기');scenes.forEach((x,i)=>jump.add(new Option(label(i)+' '+(x.title||x.q||''),sid(x))));jump.value=STORY.cur;jump.onchange=()=>go(jump.value);
+el.append(row(prev,next,jump),row(act('전투 열기',()=>{box.close();$('openBattle').click()}),act('이야기 끝내기',()=>{STORY=null;keep()})))}
+async function vote(k){const n=mySlot();if(n<0)return;voted=STORY.n+':'+k;paint();
+try{await db.doc('slots/p'+n).set({uid:me,act:{vote:k,sid:STORY.id,n:STORY.n,at:Date.now()}})}catch(e){voted='';paint()}}
+const show=()=>{if(!box.open)box.showModal();paint()};
+$('openStory').onclick=show;$('closeStory').onclick=()=>box.close();$('playStory').onclick=start;
+setInterval(()=>{const s=netState();if(!s)return;
+if(s.me.gm&&STORY){let changed=false;STORY.votes??={};
+for(let i=0;i<8;i++){const d=s.docs['slots/p'+i],a=d?.act;if(a&&a.sid===STORY.id&&a.n===STORY.n&&claims[i]===d.uid&&STORY.votes[i]!==a.vote){STORY.votes[i]=a.vote;changed=true}}
+if(changed||JSON.stringify(view())!==JSON.stringify(STORY.view))keep()}
+if(!s.me.gm&&STORY&&opened!==STORY.id){opened=STORY.id;show()}
+const key=JSON.stringify([STORY,s.me.gm,claims,players]);if(box.open&&key!==last&&document.activeElement?.tagName!=='SELECT'){last=key;paint()}},500);
+})();
+</script>
 <dialog id="battle" aria-label="전투 창">
 <div class="row" style="justify-content:space-between;margin:0"><h2>전투</h2><button id="closeBattle">닫기</button></div>
 <div id="arena"></div><canvas id="mirror" width="900" height="560" aria-label="주사위 판"></canvas><div id="moves"></div><div id="blog"></div>
@@ -630,7 +734,7 @@ const keep=()=>{store('battle',[B]);push();paint()};
 const born={},ICON={'출혈':'🩸','혼란':'💫','수면':'💤','스턴':'⚡','감전':'⚡','화상':'🔥','동결':'❄️','독':'☠️'};
 const setFx=(list,banner,extra)=>{B.fx={id:Date.now()+'-'+Math.random(),dur:Math.max(350,900*RULES.speed),list,banner,...extra}};
 const fx=(list,banner)=>{setFx(list,banner);keep()};
-function live(){const e=B&&B.fx;if(!e||calm())return null;born[e.id]??=Date.now();const t=Date.now()-born[e.id];return t<e.dur?{...e,t}:null}
+function live(){const e=B&&B.fx;if(!e||calm())return null;if(!born[e.id]){born[e.id]=Date.now();try{if(localStorage.getItem('vibrate')==='1'&&e.list.some(o=>o.cls==='hit'||o.cls==='crit'))navigator.vibrate?.(80)}catch(x){}}const t=Date.now()-born[e.id];return t<e.dur?{...e,t}:null}
 const timing=(el,e,extra=0)=>{el.style.setProperty('--dur',e.dur+'ms');el.style.setProperty('--delay',extra-e.t+'ms');return el};
 function fighterCard(f,i,h,mp,e){const state=[...Object.keys(f.st).map(k=>(ICON[k]||'')+k),...f.mods.map(m=>m.stat+(m.v>0?'+':'')+m.v)].join(' '),pct=Math.max(0,Math.min(100,100*h/f.max)),fill=node('i');
 fill.style.width=pct+'%';const bar=node('div',{className:'bar2'+(pct<=30?' low':'')},fill),el=node('div',{className:h<=0?'ko':''},node('b',{textContent:f.team+'팀 '+f.name}),bar,node('div',{textContent:'HP '+h+' / '+f.max+' · MP '+mp}),node('small',{textContent:state}));
@@ -752,7 +856,7 @@ const canAim=(i,j,heal)=>!!B.f[j]&&B.f[j].hp>0&&(heal||B.f[j].team!==B.f[i].team
 const aim=(i,heal)=>{const t=(heal?htgt:tgt)[i];return canAim(i,t,heal)?t:heal?i:B.f.findIndex((o,n)=>canAim(i,n,false))};
 function choose(i,k){if(busy)return;const f=B.f[i],heal=skillsOf(f)[k]?.form==='치유형';
 const t=aim(i,heal);
-if(isGm()){B.acts[i]={k,t};keep();if(ready(B))resolve()}
+if(isGm()){B.acts[i]={k,t};keep();if(RULES.autoGo!==false&&ready(B))resolve()}
 else{sent=B.id+':'+B.n+':'+k;paint();db.doc('slots/p'+f.i).set({uid:me,act:{k,t,b:B.id,n:B.n,at:Date.now()}}).catch(()=>{sent='';note='요청하지 못했어요.';paint()})}}
 function setup(moves){const list=[...players.map((u,i)=>({u,i,type:'p',key:'p'+i})),...monsters.map((u,i)=>({u,i,type:'m',key:'m'+i}))];
 if(list.length<2){moves.append(node('p',{textContent:'참가자를 둘 이상 만들어 주세요.'}));return}
@@ -787,8 +891,8 @@ const reqs=docs.filter(([,d])=>d?.act&&(d.act.free||d.act.name!==undefined||d.ac
 if(!handled)handled=new Set(reqs.map(([i,d])=>i+':'+d.act.at));
 else if(!busy&&!window.rolling()){const next=reqs.find(([i,d])=>!handled.has(i+':'+d.act.at));
 if(next){const[i,d]=next,u=players[i];handled.add(i+':'+d.act.at);if(u&&claims[i]===d.uid){if(d.act.free){const sk=u.skills?.[d.act.k];if(sk)free(u,sk,false,who(u,i))}else if(d.act.eq)setGear(u,d.act.eq,!!d.act.on);else{u.name=String(d.act.name).slice(0,12);save();draw()}}}}
-if(B&&!B.over&&!busy){let got=false;B.f.forEach((f,i)=>{if(f.type!=='p'||B.acts[i])return;const d=s.docs['slots/p'+f.i],a=d?.act;if(a&&a.b===B.id&&a.n===B.n&&claims[f.i]===d.uid){B.acts[i]={k:a.k,t:a.t};got=true}});if(got)keep();if(ready(B))resolve()}}
-if(B&&!B.over&&opened!==B.id){opened=B.id;show()}
+if(B&&!B.over&&!busy){let got=false;B.f.forEach((f,i)=>{if(f.type!=='p'||B.acts[i])return;const d=s.docs['slots/p'+f.i],a=d?.act;if(a&&a.b===B.id&&a.n===B.n&&claims[f.i]===d.uid){B.acts[i]={k:a.k,t:a.t};got=true}});if(got)keep();if(RULES.autoGo!==false&&ready(B))resolve()}}
+if(B&&!B.over&&opened!==B.id){opened=B.id;let a;try{a=localStorage.getItem('autoOpen')}catch(x){}if(a!=='0')show()}
 const key=JSON.stringify([B,s.me.gm,claims,busy,note,sent,players,B?0:monsters.map(m=>m.name)]);
 if(box.open&&key!==last){last=key;paint()}},500);
 })();
@@ -800,9 +904,17 @@ const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}},put=(k,v
 const font=$('font'),anim=$('noanim');
 font.value=get('font')||'normal';anim.checked=get('noanim')==='1';
 const apply=()=>{document.body.dataset.font=font.value;document.body.classList.toggle('noanim',anim.checked)};
+const look=$('boardLook');look.value=get('board')||'felt';if(!look.value)look.value='felt';
+const skin=()=>document.body.dataset.board=look.value;look.onchange=()=>{put('board',look.value);skin()};skin();
 font.onchange=()=>{put('font',font.value);apply()};anim.onchange=()=>{put('noanim',anim.checked?'1':'0');apply()};
 // 화면 비율을 바꾸면 body의 class가 일부만 바뀌므로 noanim은 유지됩니다
 apply();
+for(const[id,def]of[['autoOpen','1'],['wake','0'],['vibrate','0']]){const c=$(id);c.checked=(get(id)??def)==='1';c.onchange=()=>{put(id,c.checked?'1':'0');if(id==='wake')awake()}}
+let lock=null;async function awake(){const on=$('wake').checked,n=$('wakeNote');n.textContent='';
+try{if(on&&(!lock||lock.released))lock=await navigator.wakeLock.request('screen');else if(!on&&lock){await lock.release();lock=null}}catch(e){if(on)n.textContent='이 환경에서는 지원되지 않아요'}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)awake()});awake();
+$('autoGo').checked=RULES.autoGo!==false;$('autoGo').onchange=()=>{RULES.autoGo=$('autoGo').checked;keep()};
+const fold=open=>{[...players,...monsters].forEach(u=>u.open=open);save();draw()};$('foldAll').onclick=()=>fold(false);$('openAll').onclick=()=>fold(true);
 const keep=()=>store('rules',[RULES]),box=$('rules');
 const pick=(k,label,opts)=>{const el=node('select');el.setAttribute('aria-label',label);opts.forEach(([t,v])=>el.add(new Option(t,v)));el.value=RULES[k];el.onchange=()=>{RULES[k]=Number(el.value);keep()};box.append(row(label,el))};
 const num=(k,label,min,max)=>{const el=node('input',{type:'number',min,max,step:'any',value:RULES[k]});el.setAttribute('aria-label',label);el.onchange=()=>{const v=Number(el.value);RULES[k]=el.value!==''&&v>=min&&v<=max?v:BASE_RULES[k];el.value=RULES[k];keep()};box.append(row(label,el))};
@@ -822,7 +934,7 @@ if(!confirm('지금 데이터를 백업 내용으로 바꿀까요?'))return;
 if(!keys.every(k=>!d[k]||put(k,JSON.stringify(d[k])))){note('저장 공간이 부족해요.');return}location.reload()}
 catch(e){note('이 게임의 백업 파일이 아니에요.')}finally{$('restore').value=''}};
 $('resetSet').onclick=function(){if(this.textContent!=='정말 초기화'){this.textContent='정말 초기화';return}
-try{['theme','ratio','statview','font','noanim','rules'].forEach(k=>localStorage.removeItem(k))}catch(e){}location.reload()};
+try{['theme','ratio','statview','font','noanim','rules','autoOpen','wake','vibrate','board'].forEach(k=>localStorage.removeItem(k))}catch(e){}location.reload()};
 })();
 </script>
 <script>
