@@ -179,7 +179,7 @@ body.noanim *{animation:none!important;transition:none!important}
 
 </section>
 <section>
-<div class="row"><button id="tabP" class="on">플레이어</button><button id="tabM">몬스터</button><button id="tabR">종족</button><button id="tabS">스탯</button><button id="addOne" class="go" style="margin-left:auto">추가</button></div>
+<div class="row"><button id="tabP" class="on">플레이어</button><button id="tabM">몬스터</button><button id="tabR">종족</button><button id="tabE">무기/방어구</button><button id="tabS">스탯</button><button id="addOne" class="go" style="margin-left:auto">추가</button></div>
 <div id="list"></div>
 </section>
 </main>
@@ -232,8 +232,8 @@ const load=(k,d)=>{try{const s=JSON.parse(localStorage.getItem(k));if(Array.isAr
 const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){$('status').textContent='저장 안 됨'}if(k!=='monsters'&&k!=='scenes')push()};
 // 기기 간 공유: 캠페인을 만든 사람(GM)이 플레이어 정보를 올리고, PC는 자리를 하나씩 맡습니다
 let db=null,me=null,owner=true,ready=false,claims={},timer=0,notice='',viewOnly=false,B=load('battle',[null])[0];
-function push(){if(!db||!owner||!ready)return;clearTimeout(timer);timer=setTimeout(()=>db.doc('sheet/main').set({json:JSON.stringify({players,stats:STATS,formulas:FORMS,bonus:TABLE,adj:ADJ,dmg:DMG,battle:B})}).catch(()=>{$('total').textContent='공유 저장에 실패했어요'}),600)}
-function pull(d){players=d.players||[];B=d.battle||null;[[STATS,d.stats],[FORMS,d.formulas],[TABLE,d.bonus],[DMG,d.dmg]].forEach(([a,v])=>{if(v)a.splice(0,a.length,...v)});Object.assign(ADJ,d.adj||{})}
+function push(){if(!db||!owner||!ready)return;clearTimeout(timer);timer=setTimeout(()=>db.doc('sheet/main').set({json:JSON.stringify({players,stats:STATS,formulas:FORMS,bonus:TABLE,adj:ADJ,dmg:DMG,battle:B,items:ITEMS})}).catch(()=>{$('total').textContent='공유 저장에 실패했어요'}),600)}
+function pull(d){players=d.players||[];B=d.battle||null;[[STATS,d.stats],[FORMS,d.formulas],[TABLE,d.bonus],[DMG,d.dmg],[ITEMS,d.items]].forEach(([a,v])=>{if(v)a.splice(0,a.length,...v)});Object.assign(ADJ,d.adj||{})}
 const mySlot=()=>{for(let i=0;i<8;i++)if(claims[i]===me)return i;return-1};
 async function claim(n){notice='';try{const old=mySlot();
 if(n>=0){const ref=db.doc('slots/p'+n),r=await ref.acquire({holder:me,ttlMs:5000}),s=r.acquired?await ref.get():null;
@@ -258,6 +258,8 @@ const RULES={...BASE_RULES,...load('rules',[{}])[0]};
 const STATS=load('stats',[['STR','힘'],['VIT','활력'],['AGI','민첩'],['INT','지능'],['WIS','지혜'],['CHA','매력']]);
 const ADJ=load('raceAdj',[{}])[0];
 const RACES=load('races',[]);
+const ITEMS=load('items',[]);
+const gear=(u,k)=>(u.inv||[]).filter(o=>o.on&&o.dur>0&&o.stat===k).reduce((v,o)=>v+(Number(o.val)||0),0);
 const FORMS=load('formulas',[{name:'HP',f:'20 + VIT × 5'},{name:'MP',f:'10 + INT × 3'},{name:'DEF',f:'10 + AGI보정 + 방어구'}]);
 const TABLE=load('bonus',[[1,-2],[3,-1],[5,0],[7,1],[9,2]]);
 const has=k=>STATS.some(s=>s[0]===k);
@@ -266,13 +268,13 @@ function hit(u,s){const m=monsters.includes(u),name=s.name||'기술',base=Number
 rollCheck(6,0,name,die=>{const extra={'기술대미지':base,'주사위':die};if(m)STATS.forEach(([k])=>{extra[k]=0;extra[k+'보정']=0});return name+': 대미지 '+solve(DMG[0],u,extra)+' (기본 '+base+', D6 '+die+')'})}
 function solve(expr,u,extra){const t=String(expr).replace(/\s+보정/g,'보정').match(/\d+(\.\d+)?|[A-Za-z가-힣_]+|\S/g)||[];let i=0;
 const atom=()=>{const x=t[i++];if(x==='-'||x==='−')return-atom();if(x==='('){const v=sum();return t[i++]===')'?v:NaN}
-if(/^\d/.test(x))return Number(x);if(extra&&x in extra)return extra[x];if(x==='방어구')return Number(u.armor)||0;if(has(x))return final(u,x);if(x&&x.endsWith('보정')&&has(x.slice(0,-2)))return bonus(u,x.slice(0,-2));return NaN};
+if(/^\d/.test(x))return Number(x);if(extra&&x in extra)return extra[x];if(x==='방어구')return (Number(u.armor)||0)+gear(u,'방어');if(has(x))return final(u,x);if(x&&x.endsWith('보정')&&has(x.slice(0,-2)))return bonus(u,x.slice(0,-2));return NaN};
 const prod=()=>{let v=atom();while(['*','×','/','÷'].includes(t[i])){const o=t[i++],n=atom();v=o==='*'||o==='×'?v*n:v/n}return v};
 const sum=()=>{let v=prod();while(['+','-','−'].includes(t[i])){const o=t[i++],n=prod();v=o==='+'?v+n:v-n}return v};
 const v=sum();return i===t.length&&Number.isFinite(v)?Math.floor(v):'?'}
 let players=load('players',[]),monsters=load('monsters',[]),tab='p',pc=false;
 const save=()=>{store('players',players);store('monsters',monsters);duel()};
-const final=(pl,key)=>Math.floor(pl.mods.filter(m=>m.stat===key).reduce((v,m)=>{const n=Number(m.num)||0;return m.op==='+'?v+n:m.op==='-'?v-n:m.op==='×'?v*n:n?v/n:v},(Number(pl.base[key])||0)+(Number(ADJ[pl.race]?.[key])||0)));
+const final=(pl,key)=>Math.floor(pl.mods.filter(m=>m.stat===key).reduce((v,m)=>{const n=Number(m.num)||0;return m.op==='+'?v+n:m.op==='-'?v-n:m.op==='×'?v*n:n?v/n:v},(Number(pl.base[key])||0)+(Number(ADJ[pl.race]?.[key])||0)))+gear(pl,key);
 const bonus=(pl,k)=>{if(!has(k))return 0;const v=final(pl,k),t=[...TABLE].sort((a,b)=>a[0]-b[0]);return Number(t.reduce((r,[min,b])=>v>=Number(min)?b:r,t[0]?t[0][1]:0))||0};
 const who=(u,i,m)=>u.name||(m?'몬스터 ':'플레이어 ')+(i+1);
 function hex(pl,cv,shown){const g=cv.getContext('2d'),vals=shown||STATS.map(([k])=>final(pl,k)),max=Math.max(20,...vals);
@@ -306,6 +308,24 @@ const panel=(title,...kids)=>node('div',{className:'card-box'},node('strong',{te
 function raceTab(list){const o={n:''},note=node('span'),add=act('종족 추가',()=>{const n=o.n.trim();if(!n||RACES.includes(n)){note.textContent='새 이름을 적어 주세요';return}RACES.push(n);store('races',RACES);draw()});
 list.append(panel('종족 목록',row(field(o,'n','새 종족 이름','text',()=>{}),add,note),...(RACES.length?RACES.map((r,i)=>{const a=ADJ[r]??={},grid=node('div',{className:'stats'});STATS.forEach(([k,n])=>grid.append(node('label',{title:n},k,field(a,k,k+' 조정치','number',()=>store('raceAdj',[ADJ])))));
 return node('div',{},row(node('b',{textContent:r}),act('삭제',()=>{RACES.splice(i,1);delete ADJ[r];store('races',RACES);store('raceAdj',[ADJ]);draw()})),grid)}):[node('p',{textContent:'아직 종족이 없어요.'})])))}
+const statNames=()=>['대미지','방어',...STATS.map(x=>x[0])];
+const itemText=o=>(o.type==='무기'?'⚔️ ':'🛡️ ')+o.name+' ('+o.stat+' '+(Number(o.val)>=0?'+':'')+(Number(o.val)||0)+')';
+const keepI=()=>store('items',ITEMS);
+function itemTab(list){const o={name:'',type:'무기',stat:'대미지',val:1,dur:20},note=node('p',{role:'status'});
+const type=select(['무기','방어구'],o,'type','종류',()=>{o.stat=o.type==='무기'?'대미지':'방어';stat.value=o.stat}),stat=select(statNames(),o,'stat','보정 대상',()=>{});
+const fields=(t,ty,st,after)=>[row(field(t,'name','장비 이름','text',after),ty),row('보정',st,field(t,'val','보정치','number',after),'내구도',field(t,'dur','내구도','number',after))];
+list.append(panel('장비 추가',...fields(o,type,stat,()=>{}),row(act('추가',()=>{if(!o.name.trim()||!(Number(o.dur)>0)){note.textContent='이름과 1 이상의 내구도를 적어 주세요';return}ITEMS.push({...o,id:Date.now()});keepI();draw()})),note));
+ITEMS.forEach((t,i)=>list.append(panel(t.type,...fields(t,select(['무기','방어구'],t,'type','종류',keepI),select(statNames(),t,'stat','보정 대상',keepI),keepI),row(act('삭제',()=>{ITEMS.splice(i,1);keepI();draw()})))))}
+// 인벤토리: gm이면 지급·회수·강제 착용, 아니면 착용 요청
+function gearBox(u,n,gm){u.inv??=[];const kids=u.inv.map((o,k)=>{const toggle=act(o.on?'해제':'착용',()=>{if(gm){o.on=!o.on;save();draw()}else equip(n,o.uid,!o.on)});toggle.disabled=o.dur<=0||(!gm&&!!o.lock);
+const line=row(node('span',{textContent:itemText(o)+' 내구 '+o.dur+'/'+o.max+(o.dur<=0?' 파손':o.on?' · 착용 중':'')+(o.lock?' 🔒':'')}),toggle);
+if(gm){const d=field(o,'dur','현재 내구도','number',()=>{o.dur=Number(o.dur)||0;save()});line.append(d,check(o,'lock','고정',()=>{save();draw()}),act('회수',()=>{u.inv.splice(k,1);save();draw()}))}return line});
+if(!u.inv.length)kids.push(node('p',{textContent:'인벤토리가 비어 있어요.'}));
+if(gm){const sel=node('select');sel.setAttribute('aria-label','지급할 장비');ITEMS.forEach((t,k)=>sel.add(new Option(itemText(t),k)));
+const give=act('지급',()=>{const t=ITEMS[sel.value];if(!t)return;u.inv.push({uid:Date.now(),name:t.name,type:t.type,stat:t.stat,val:Number(t.val)||0,max:Number(t.dur),dur:Number(t.dur),on:false});save();draw()});give.disabled=!ITEMS.length;kids.push(row(sel,give))}
+return panel('인벤토리',...kids)}
+function setGear(u,id,on){const o=(u.inv||[]).find(x=>x.uid===id);if(!o||o.lock||o.dur<=0)return;o.on=on;save();draw()}
+function equip(n,id,on){if(!db||owner)setGear(players[n],id,on);else if(claims[n]===me)db.doc('slots/p'+n).set({uid:me,act:{eq:id,on,at:Date.now()}}).catch(()=>{notice='장비를 바꾸지 못했어요.';pcView()});else{notice='자리를 먼저 골라야 장비를 바꿀 수 있어요.';pcView()}}
 function statTab(list){const o={k:'',n:''},note=node('p'),put=()=>{store('stats',STATS);store('formulas',FORMS);store('bonus',TABLE)};
 const add=act('스탯 추가',()=>{const k=o.k.trim();if(!/^[A-Za-z가-힣_]+$/.test(k)||has(k)||k==='방어구'||k.endsWith('보정')){note.textContent='겹치지 않는 글자만으로 적어 주세요';return}STATS.push([k,o.n.trim()||k]);put();draw()});
 list.append(panel('스탯',...STATS.map(([k,n],i)=>{const del=act('삭제',()=>{STATS.splice(i,1);put();draw()});del.disabled=STATS.length<=3;return row(k+' ('+n+')',del)}),row(field(o,'k','약자','text',()=>{}),field(o,'n','이름','text',()=>{}),add),note));
@@ -349,12 +369,12 @@ if(n<0){box.append(node('p',{textContent:'위에서 플레이어를 눌러 주�
 const cv=node('canvas',{width:300,height:260});cv.style.cssText='display:block;width:100%;max-width:320px;margin:8px auto';
 box.append(node('div',{className:'card-box'},node('h2',{textContent:who(u,n)}),node('p',{textContent:u.race||'종족 없음'}),node('p',{textContent:hp(u)}),node('p',{textContent:'금화 '+(Number(u.gold??100000)||0)+'닢'}),cv));const grid=node('div',{className:'skill-grid'});(u.skills||[]).slice(0,4).forEach(s=>{const k=u.skills.indexOf(s),b=node('div',{className:'skill',role:'button',tabIndex:0,title:'누르면 대미지 굴림',onclick:()=>ask(n,k),onkeydown:e=>{if(e.key==='Enter')ask(n,k)}},node('div',{textContent:(s.name||'새 기술')+(Number(s.mp)?' (MP '+s.mp+')':'')}));if((Number(s.mp)||0)>curMp(u))b.style.opacity=.4;if(Number(s.charge)>0)b.append(node('small',{textContent:'차징'}));grid.append(b)});box.append(grid);
 if(statView==='num')cv.replaceWith(numStats(u));else{hex(u,cv);spread(u,cv)}
-const nm=node('input',{value:u.name||'',placeholder:'플레이어 이름',maxLength:12,onchange:()=>rename(n,nm.value.trim())});nm.setAttribute('aria-label','플레이어 이름');box.prepend(row('이름',nm))}
+const nm=node('input',{value:u.name||'',placeholder:'플레이어 이름',maxLength:12,onchange:()=>rename(n,nm.value.trim())});nm.setAttribute('aria-label','플레이어 이름');box.prepend(row('이름',nm));box.append(gearBox(u,n,false))}
 function draw(){if(pc){pcView();duel();return}
 setTimeout(()=>{if(db&&owner&&!pc&&tab==='p')$('list').append(act('PC 선택 모두 해제',()=>{for(let i=0;i<8;i++)db.doc('slots/p'+i).set({uid:''}).catch(()=>{})}))},0);const m=tab==='m',arr=m?monsters:players,list=$('list');list.textContent='';
-[['tabP','p'],['tabM','m'],['tabR','r'],['tabS','s']].forEach(([id,v])=>$(id).className=tab===v?'on':'');
-$('addOne').hidden=tab==='r'||tab==='s';$('addOne').textContent=m?'몬스터 추가':'플레이어 추가';
-if(tab==='r'||tab==='s'){(tab==='r'?raceTab:statTab)(list);duel();return}
+[['tabP','p'],['tabM','m'],['tabR','r'],['tabE','e'],['tabS','s']].forEach(([id,v])=>$(id).className=tab===v?'on':'');
+$('addOne').hidden=tab==='r'||tab==='s'||tab==='e';$('addOne').textContent=m?'몬스터 추가':'플레이어 추가';
+if(tab==='r'||tab==='s'||tab==='e'){({r:raceTab,s:statTab,e:itemTab})[tab](list);duel();return}
 if(!arr.length)list.append(node('p',{textContent:'아직 없어요. 추가를 눌러 주세요.'}));
 arr.forEach((u,i)=>{const title=node('summary'),card=node('details',{className:'c',open:u.open!==false},title);fresh(card,u);
 card.ontoggle=()=>{u.open=card.open;save()};let calc;const up=()=>{calc();save()};
@@ -391,16 +411,17 @@ const dl=['D4','D6','D8','D10','D12','D20'],go=(d,k,t)=>rollCheck(d,bonus(u,k),w
 const keys=STATS.map(x=>x[0]);u.mstat??='INT';u.dstat??='STR';u.weapon='D'+die('weapon');u.magic='D'+die('magic');
 more.append(row('물리',select(keys,u,'phys','물리 명중 스탯',save),act('명중',()=>go(20,u.phys||'STR','물리 명중')),select(dl,u,'weapon','무기 주사위',save),act('피해',()=>go(die('weapon'),u.dstat,'물리 피해')),select(keys,u,'dstat','물리 피해 스탯',save)),
 row('마법',act('명중',()=>go(20,u.mstat,'마법 명중')),select(dl,u,'magic','마법 주사위',save),act('피해',()=>go(die('magic'),u.mstat,'마법 피해')),select(keys,u,'mstat','마법 스탯',save)));card.append(more)}
+if(!m)card.append(gearBox(u,i,true));
 skills(u,card);card.append(row(act('삭제',function(){if(this.textContent!=='정말 삭제'){this.textContent='정말 삭제';return}leave(card,()=>{const k=arr.indexOf(u);if(k>=0)arr.splice(k,1);save();draw()})})));
 list.append(card);calc();if(grow===u){grow=null;spread(u,cv)}});duel()}
 function duel(){const all=[];[[players,false],[pc?[]:monsters,true]].forEach(([arr,m])=>arr.forEach((u,i)=>(u.skills||[]).forEach(s=>all.push({s,who:who(u,i,m),agi:m?Number(u.agi)||0:final(u,'AGI')}))));
 ['va','vb'].forEach((id,n)=>{const el=$(id),v=el.value;el.textContent='';all.forEach((a,i)=>el.add(new Option(a.who+' - '+(a.s.name||'새 기술'),i)));el.value=v!==''&&v<all.length?v:Math.min(n,all.length-1)});
 const a=all[$('va').value],b=all[$('vb').value],out=$('verdict');if(!a||!b){out.textContent='기술을 추가하면 비교할 수 있어요.';return}
-const d=(Number(a.s.first)||0)-(Number(b.s.first)||0)||a.agi-b.agi,f=d>=0?a:b,l=d>=0?b:a;
-let t=d?f.who+'의 '+(f.s.name||'기술')+'이(가) 먼저 발동해요.':'선공과 민첩이 같아요. 직접 정해 주세요.';
+const d=a.agi-b.agi,f=d>=0?a:b,l=d>=0?b:a;
+let t=d?f.who+'의 '+(f.s.name||'기술')+'이(가) 먼저 발동해요.':'민첩이 같아요. 전투에서는 랜덤으로 정해져요.';
 [[a,b],[b,a]].forEach(([x,y])=>{if(y.s.counter&&x.s.counterable&&x.s.form!=='무해형')t+=' '+y.who+'의 반격 발동: '+(y.s.fx||'효과 없음')+', 대미지 '+(y.s.dmg||0)+', 스턴 '+(y.s.stun||0)+'.'});out.textContent=t}
 $('va').onchange=$('vb').onchange=duel;
-$('tabR').onclick=()=>{tab='r';draw();appear($('list'))};$('tabS').onclick=()=>{tab='s';draw();appear($('list'))};
+$('tabR').onclick=()=>{tab='r';draw();appear($('list'))};$('tabE').onclick=()=>{tab='e';draw();appear($('list'))};$('tabS').onclick=()=>{tab='s';draw();appear($('list'))};
 $('tabP').onclick=()=>{tab='p';draw();appear($('list'))};$('tabM').onclick=()=>{tab='m';draw();appear($('list'))};
 $('addOne').onclick=()=>{if(tab!=='m'&&players.length>=8){$('addOne').textContent='플레이어는 8명까지';return}if(tab==='m')monsters.push({name:'',max:30,hp:'',def:10,agi:5,skills:[]});else players.push({name:'',race:'',hp:'',mp:'',armor:0,base:Object.fromEntries(STATS.map(([k])=>[k,5])),mods:[],skills:[]});save();draw()};
 let scenes=load('scenes',[{title:'',place:'',body:'',clue:''}]),removed=null;
@@ -591,7 +612,7 @@ setInterval(()=>{const s=netState();if(!s||!s.me.gm)return;const el=$('heir'),li
 const key=JSON.stringify(list);if(el.dataset.key===key)return;el.dataset.key=key;const old=el.value;el.textContent='';list.forEach(([id,t])=>el.add(new Option(t,id)));if(!list.length)el.add(new Option('접속한 PC가 없어요',''));if(list.some(x=>x[0]===old))el.value=old;sure='';$('give').textContent='양도';$('give').disabled=!list.length},1000);
 $('heir').onchange=()=>{sure='';$('give').textContent='양도'};
 $('give').onclick=async()=>{const to=$('heir').value;if(!to)return;if(sure!==to){sure=to;$('give').textContent='정말 양도';return}
-$('give').disabled=true;try{await api('transfer',{to,local:{players,monsters,scenes,stats:STATS,raceAdj:[ADJ],races:RACES,formulas:FORMS,bonus:TABLE,damage:DMG,battle:[B],rules:[RULES]}});location.reload()}catch(e){$('give').disabled=false;$('giveNote').textContent='양도하지 못했어요. 상대가 접속 중인지 확인해 주세요.'}};
+$('give').disabled=true;try{await api('transfer',{to,local:{players,monsters,scenes,stats:STATS,raceAdj:[ADJ],races:RACES,formulas:FORMS,bonus:TABLE,damage:DMG,battle:[B],items:ITEMS,rules:[RULES]}});location.reload()}catch(e){$('give').disabled=false;$('giveNote').textContent='양도하지 못했어요. 상대가 접속 중인지 확인해 주세요.'}};
 claude.use('user').then(async u=>{if(await u.isOwner())(await claude.use('db')).doc('sheet/table').onSnapshot(s=>{if(s.exists)showDice(JSON.parse(s.data().json))})});
 </script>
 <dialog id="battle" aria-label="전투 창">
@@ -602,7 +623,7 @@ claude.use('user').then(async u=>{if(await u.isOwner())(await claude.use('db')).
 // ----- 전투: 모두가 기술을 고르면 GM 화면이 선공 순서대로 한꺼번에 판정합니다 -----
 (()=>{
 const box=$('battle'),isGm=()=>!!netState()?.me.gm;
-let handled=null,busy=false,sent='',last='',opened=null,note='';const team={},tgt={};
+let handled=null,busy=false,sent='',last='',opened=null,note='';const team={},tgt={},htgt={};
 const maxHp=u=>Number(solve(FORMS[0].f,u))||0,curHp=u=>u.hp===''||u.hp==null?maxHp(u):Number(u.hp)||0;
 const keep=()=>{store('battle',[B]);push();paint()};
 // 연출 정보를 전투 상태에 담아 PC 화면에도 같이 보여 줍니다
@@ -672,6 +693,7 @@ const ai=b.f.indexOf(f),ti=b.f.indexOf(t),old=t.hp;
 const r=await attack(f.type==='p'?players[f.i]:f,s,f.type==='m',f.name,auto,f.mods);if(B!==b)return;
 say(r.line+(r.ok?' → '+t.name:''));
 if(r.ok){
+if(!heal&&s.form!=='무해형'&&r.dmg>0)wear(f,t,r);
 if(s.form!=='무해형')t.hp=heal?Math.min(t.max,t.hp+r.dmg):Math.max(0,t.hp-r.dmg);
 effects(b,f,t,s,r.x);sync(f);sync(t);if(t.hp<=0)say(t.name+' 쓰러짐!')}
 const res=!r.ok?{cls:'miss',text:'빗나감'}:heal?{cls:'heal',text:'+'+(t.hp-old)}:s.form==='무해형'?{cls:'aura',text:'✨'}:{cls:r.x>1?'crit':'hit',text:(r.x>1?'치명타 ':'')+'-'+r.dmg};
@@ -681,7 +703,7 @@ async function turnOf(b,i){const f=b.f[i],a=b.acts[i];if(!a||f.hp<=0)return;
 if(blocked(f)){say(f.name+'은(는) '+blocked(f)+' 상태라 움직이지 못했어요.');return}
 const s=skillsOf(f)[a.k];if(!s||s.counter)return;
 const heal=s.form==='치유형';let ti=a.t;
-if(!b.f[ti]||b.f[ti].hp<=0)ti=b.f.findIndex(o=>o.hp>0&&o.team!==f.team);
+if(!b.f[ti]||b.f[ti].hp<=0||(!heal&&b.f[ti].team===f.team))ti=heal?i:b.f.findIndex(o=>o.hp>0&&o.team!==f.team);
 const t=b.f[ti];if(!t)return;
 if(!pay(f,s)){say(f.name+'은(는) 마나가 부족해요.');return}sync(f);
 const c=b.acts[ti],cs=c&&skillsOf(t)[c.k];
@@ -693,6 +715,10 @@ function regen(f){const u=f.type==='p'&&players[f.i];let max,bon=0;
 if(u){const v={...u,mods:[...u.mods,...f.mods.map(m=>({stat:m.stat,op:'+',num:m.v}))]};max=Number(solve(FORMS[1].f,u))||0;bon=bonus(v,'INT');f.mp=curMp(u)}
 else{max=f.maxmp??f.mp;if(has('INT')){const v=(Number(f.stats?.INT??10)||0)+plus(f.mods,'INT'),t=[...TABLE].sort((a,b)=>a[0]-b[0]);bon=Number(t.reduce((r,[min,x])=>v>=Number(min)?x:r,t[0]?t[0][1]:0))||0}}
 const gain=Math.min(Math.max(0,Math.floor(max/(RULES.regenDiv||5)+bon*RULES.regenInt)),Math.max(0,max-f.mp));if(!gain)return;f.mp+=gain;say(f.name+' MP '+gain+' 회복');sync(f)}
+// 장비 보정 적용 후, 명중할 때마다 공격자의 무기와 대상의 방어구 내구도가 1씩 줄어듭니다
+function wear(f,t,r){const a=f.type==='p'&&players[f.i],d=t.type==='p'&&players[t.i];
+const add=a?gear(a,'대미지'):0,def=d?gear(d,'방어'):0;if(add||def){r.dmg=Math.max(1,r.dmg+add-def);say('장비 반영 대미지 '+r.dmg)}
+for(const[u,type]of[[a,'무기'],[d,'방어구']])if(u)(u.inv||[]).forEach(o=>{if(o.on&&o.type===type&&o.dur>0&&--o.dur<=0){o.on=false;say(o.name+' 파손!')}})}
 const over=b=>new Set(alive(b).map(f=>f.team)).size<2;
 function finish(b){const win=alive(b)[0]?.team;b.over=win?win+'팀 승리!':'무승부';say(b.over);setFx([],'🏆 '+b.over,{win:!!win,dur:2800});
 if(!win)return;const winners=b.f.filter(f=>f.team===win&&f.type==='p');
@@ -702,7 +728,7 @@ if(gold)list.forEach(f=>{const u=players[f.i];u.gold=(Number(u.gold??100000)||0)
 async function resolve(){const b=B;if(busy||!b||b.over||!isGm()||window.rolling())return;
 busy=true;note='전투 진행 중…';
 b.f.forEach(f=>{if(f.type==='p'&&players[f.i]){f.hp=curHp(players[f.i]);f.mp=curMp(players[f.i])}});
-const order=b.f.map((f,i)=>({i,p:Number(skillsOf(f)[b.acts[i]?.k]?.first)||0,a:agiOf(f),r:Math.random()})).sort((x,y)=>y.p-x.p||y.a-x.a||x.r-y.r);
+const order=b.f.map((f,i)=>({i,a:agiOf(f),r:Math.random()})).sort((x,y)=>y.a-x.a||x.r-y.r);
 paint();
 try{for(const{i}of order){await turnOf(b,i);if(B!==b)return;if(over(b))break}
 const prev=b.f.map(f=>[f.hp,f.mp]);
@@ -722,8 +748,10 @@ return{type:c.type,i:c.i,team:team[c.key],name:who(u,c.i,!p),hp:h,max:Math.max(h
 ...(p?{}:{agi:Number(u.agi)||0,stats:{...u.stats},win:Number(u.win)||0,lose:Number(u.lose)||0,skills:JSON.parse(JSON.stringify(u.skills||[]))})}});
 if(new Set(f.filter(x=>x.hp>0).map(x=>x.team)).size<2){note='HP가 남은 참가자가 두 팀 모두에 필요해요.';paint();return}
 B={id:Date.now(),n:0,over:'',log:[],acts:{},f};note='';say('전투 시작!');keep()}
+const canAim=(i,j,heal)=>!!B.f[j]&&B.f[j].hp>0&&(heal||B.f[j].team!==B.f[i].team);
+const aim=(i,heal)=>{const t=(heal?htgt:tgt)[i];return canAim(i,t,heal)?t:heal?i:B.f.findIndex((o,n)=>canAim(i,n,false))};
 function choose(i,k){if(busy)return;const f=B.f[i],heal=skillsOf(f)[k]?.form==='치유형';
-const t=tgt[i]??B.f.findIndex(o=>o.hp>0&&(heal?o===f:o.team!==f.team));
+const t=aim(i,heal);
 if(isGm()){B.acts[i]={k,t};keep();if(ready(B))resolve()}
 else{sent=B.id+':'+B.n+':'+k;paint();db.doc('slots/p'+f.i).set({uid:me,act:{k,t,b:B.id,n:B.n,at:Date.now()}}).catch(()=>{sent='';note='요청하지 못했어요.';paint()})}}
 function setup(moves){const list=[...players.map((u,i)=>({u,i,type:'p',key:'p'+i})),...monsters.map((u,i)=>({u,i,type:'m',key:'m'+i}))];
@@ -732,11 +760,13 @@ list.forEach(c=>{team[c.key]??=c.key==='p0'?1:c.key==='m0'?2:0;const el=node('se
 moves.append(row(act('전투 시작',()=>start(list))))}
 function panel2(f,i,gm){const wrap=node('div',{className:'fighter'},node('b',{textContent:f.name+(B.acts[i]?' (선택 완료)':'')}));
 if(blocked(f)){wrap.append(node('p',{textContent:blocked(f)+' 상태라 고를 수 없어요.'}));return wrap}
-const to=node('select');to.setAttribute('aria-label','대상');B.f.forEach((o,j)=>{if(o.hp>0)to.add(new Option(o.team+'팀 '+o.name+(j===i?' (자신)':''),j))});
-const def=B.f.findIndex(o=>o.hp>0&&o.team!==f.team);to.value=tgt[i]??B.acts[i]?.t??def;
-to.onchange=()=>{tgt[i]=Number(to.value);if(gm&&B.acts[i]){B.acts[i].t=tgt[i];keep()}};wrap.append(row('대상',to));
+const mine=skillsOf(f),isHeal=k=>mine[k]?.form==='치유형';
+const picker=(label,heal)=>{const to=node('select');to.setAttribute('aria-label',label);B.f.forEach((o,j)=>{if(canAim(i,j,heal))to.add(new Option(o.team+'팀 '+o.name+(j===i?' (자신)':''),j))});
+const a=B.acts[i];to.value=a&&isHeal(a.k)===heal&&canAim(i,a.t,heal)?a.t:aim(i,heal);
+to.onchange=()=>{(heal?htgt:tgt)[i]=Number(to.value);if(gm&&B.acts[i]&&isHeal(B.acts[i].k)===heal){B.acts[i].t=Number(to.value);keep()}};wrap.append(row(label,to))};
+picker('공격 대상',false);if(mine.some((x,k)=>isHeal(k)))picker('치유 대상',true);
 const mp=f.type==='p'?curMp(players[f.i]):f.mp;
-wrap.append(node('div',{className:'skill-grid'},...skillsOf(f).map((s,k)=>node('button',{className:'skill'+((gm?B.acts[i]?.k===k:sent===B.id+':'+B.n+':'+k)?' on':''),textContent:(s.name||'새 기술')+(Number(s.mp)?' · MP '+s.mp:'')+(s.counter?' · 반격':''),disabled:busy||(Number(s.mp)||0)>mp,onclick:()=>{tgt[i]=Number(to.value);choose(i,k)}}))));
+wrap.append(node('div',{className:'skill-grid'},...skillsOf(f).map((s,k)=>node('button',{className:'skill'+((gm?B.acts[i]?.k===k:sent===B.id+':'+B.n+':'+k)?' on':''),textContent:(s.name||'새 기술')+(Number(s.mp)?' · MP '+s.mp:'')+(s.counter?' · 반격':''),disabled:busy||(Number(s.mp)||0)>mp,onclick:()=>choose(i,k)}))));
 return wrap}
 function paint(){const arena=$('arena'),moves=$('moves'),log=$('blog'),gm=isGm();arena.textContent=moves.textContent=log.textContent='';
 if(B&&!B.f)B=null;$('mirror').hidden=!B;if(note)moves.append(node('p',{textContent:note}));
@@ -753,10 +783,10 @@ function mirror(){if(!box.open)return;const g=$('mirror').getContext('2d');g.cle
 $('openBattle').onclick=show;$('closeBattle').onclick=()=>box.close();
 setInterval(()=>{const s=netState();if(!s)return;if(B&&!B.f)B=null;
 if(s.me.gm){const docs=[0,1,2,3,4,5,6,7].map(i=>[i,s.docs['slots/p'+i]]);
-const reqs=docs.filter(([,d])=>d?.act&&(d.act.free||d.act.name!==undefined));
+const reqs=docs.filter(([,d])=>d?.act&&(d.act.free||d.act.name!==undefined||d.act.eq));
 if(!handled)handled=new Set(reqs.map(([i,d])=>i+':'+d.act.at));
 else if(!busy&&!window.rolling()){const next=reqs.find(([i,d])=>!handled.has(i+':'+d.act.at));
-if(next){const[i,d]=next,u=players[i];handled.add(i+':'+d.act.at);if(u&&claims[i]===d.uid){if(d.act.free){const sk=u.skills?.[d.act.k];if(sk)free(u,sk,false,who(u,i))}else{u.name=String(d.act.name).slice(0,12);save();draw()}}}}
+if(next){const[i,d]=next,u=players[i];handled.add(i+':'+d.act.at);if(u&&claims[i]===d.uid){if(d.act.free){const sk=u.skills?.[d.act.k];if(sk)free(u,sk,false,who(u,i))}else if(d.act.eq)setGear(u,d.act.eq,!!d.act.on);else{u.name=String(d.act.name).slice(0,12);save();draw()}}}}
 if(B&&!B.over&&!busy){let got=false;B.f.forEach((f,i)=>{if(f.type!=='p'||B.acts[i])return;const d=s.docs['slots/p'+f.i],a=d?.act;if(a&&a.b===B.id&&a.n===B.n&&claims[f.i]===d.uid){B.acts[i]={k:a.k,t:a.t};got=true}});if(got)keep();if(ready(B))resolve()}}
 if(B&&!B.over&&opened!==B.id){opened=B.id;show()}
 const key=JSON.stringify([B,s.me.gm,claims,busy,note,sent,players,B?0:monsters.map(m=>m.name)]);
@@ -784,10 +814,10 @@ pick('confuse','혼란 빗나감 확률',[['1/6',1],['1/3',2],['1/2',3],['2/3',4
 num('bleed','출혈 피해 (최대 HP의 %)',0,100);num('sleep','수면 기본 턴',1,20);num('status','그 밖의 상태 기본 턴',1,20);
 const note=t=>$('dataNote').textContent=t;
 $('healAll').onclick=()=>{players.forEach(u=>{u.hp='';u.mp=''});monsters.forEach(m=>{m.hp=String(m.max||1)});save();draw();note('플레이어의 HP·MP와 몬스터의 HP를 채웠어요.')};
-const data=()=>({players,monsters,scenes,stats:STATS,raceAdj:[ADJ],races:RACES,formulas:FORMS,bonus:TABLE,damage:DMG,rules:[RULES]});
+const data=()=>({players,monsters,scenes,stats:STATS,raceAdj:[ADJ],races:RACES,formulas:FORMS,bonus:TABLE,damage:DMG,items:ITEMS,rules:[RULES]});
 $('backup').onclick=()=>{const a=node('a',{href:URL.createObjectURL(new Blob([JSON.stringify(data())],{type:'application/json'})),download:'trpg-backup.json'});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);note('백업 파일을 만들었어요.')};
 $('restore').onchange=async()=>{const file=$('restore').files[0];if(!file)return;
-try{const d=JSON.parse(await file.text()),keys=Object.keys(data());if(!keys.every(k=>k==='rules'||Array.isArray(d[k])))throw 0;
+try{const d=JSON.parse(await file.text()),keys=Object.keys(data());if(!keys.every(k=>k==='rules'||k==='items'&&!d[k]||Array.isArray(d[k])))throw 0;
 if(!confirm('지금 데이터를 백업 내용으로 바꿀까요?'))return;
 if(!keys.every(k=>!d[k]||put(k,JSON.stringify(d[k])))){note('저장 공간이 부족해요.');return}location.reload()}
 catch(e){note('이 게임의 백업 파일이 아니에요.')}finally{$('restore').value=''}};
