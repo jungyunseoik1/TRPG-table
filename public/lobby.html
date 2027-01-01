@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TRPG 방 선택</title>
+<style>
+:root{color-scheme:dark}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 0,#22383a,#0b1113 70%);color:#eadfc6;font:16px/1.6 'Gowun Dodum',sans-serif}
+main{max-width:420px;margin:auto;padding:24px 16px}h1{color:#c9a45c}
+form{background:#172124;border:1px solid #3c4a48;border-radius:10px;padding:14px;margin-top:14px;display:grid;gap:8px}
+input,button{font:inherit;color:inherit;background:#0e1618;border:1px solid #3c4a48;border-radius:6px;padding:8px;min-width:0}
+button{cursor:pointer;background:#c9a45c;color:#1b1408;font-weight:bold}a{color:#8fd6c4;display:block;margin-top:6px}
+</style></head><body><main>
+<h1>TRPG 테이블</h1><p id="note" role="status"></p>
+<form id="join"><b>방 들어가기</b><input name="code" placeholder="초대 코드 6자리" maxlength="6" required autocapitalize="characters"><input name="password" type="password" placeholder="비밀번호 (있는 방만)"><button>들어가기</button></form>
+<form id="create"><b>방 만들기 (만든 사람이 GM)</b><input name="name" placeholder="방 이름" maxlength="30"><input name="password" type="password" placeholder="비밀번호 (선택)"><label id="copyRow" hidden><input type="checkbox" name="copy"> 이 브라우저의 기존 캐릭터·이야기 가져오기</label><button>만들기</button></form>
+<div id="recent"></div>
+</main>
+<script>
+const $=id=>document.getElementById(id),OWN=['players','monsters','scenes','stats','raceAdj','races','formulas','bonus','damage','items','rules'];
+const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+let recent=[];try{recent=JSON.parse(get('rooms'))||[]}catch(e){}
+$('copyRow').hidden=!get('players');
+const invited=new URLSearchParams(location.search).get('join');if(invited)$('join').code.value=invited.toUpperCase();
+for(const r of recent){const a=document.createElement('a');a.href='/?room='+encodeURIComponent(r.code);a.textContent='최근 방: '+r.name+' ('+r.code+')';$('recent').append(a)}
+async function send(path,body){const r=await fetch('/api/'+path,{method:'POST',body:JSON.stringify(body)});if(!r.ok)throw r.status;return r.json()}
+function enter(code,name){try{localStorage.setItem('rooms',JSON.stringify([{code,name},...recent.filter(r=>r.code!==code)].slice(0,5)))}catch(e){}location.href='/?room='+code}
+$('join').onsubmit=async e=>{e.preventDefault();const f=e.target;try{const r=await send('join',{code:f.code.value.trim(),password:f.password.value});enter(r.code,r.name)}
+catch(s){$('note').textContent=s===404?'그런 방이 없어요. 코드를 확인해 주세요.':s===403?'비밀번호가 필요하거나 다릅니다.':'접속하지 못했어요.'}};
+$('create').onsubmit=async e=>{e.preventDefault();const f=e.target,name=f.elements.name.value.trim()||'새 방';try{const{code}=await send('create',{name,password:f.password.value});
+if(f.copy.checked)for(const k of OWN){const v=get(k);if(v)try{localStorage.setItem(code+':'+k,v)}catch(x){}}
+enter(code,name)}catch(s){$('note').textContent='방을 만들지 못했어요.'}};
+</script></body></html>

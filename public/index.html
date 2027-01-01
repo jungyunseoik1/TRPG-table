@@ -8,16 +8,19 @@
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=Gowun+Dodum&display=swap" rel="stylesheet">
 <script>
 // claude.ai 저장소 대신 이 서버에 연결합니다
-(()=>{const post=async(u,b)=>{const r=await fetch('/api/'+u,{method:'POST',body:JSON.stringify(b)});if(!r.ok)throw{code:'server_'+r.status};return r};
+// 캠페인 데이터는 방 코드를 앞에 붙여 저장합니다 (화면 설정은 모든 방 공통)
+(()=>{const room=(new URLSearchParams(location.search).get('room')||'').toUpperCase(),own=['players','monsters','scenes','stats','raceAdj','races','formulas','bonus','damage','items','rules','battle','story','role','slot','watch'],P=Storage.prototype;
+for(const f of['getItem','setItem','removeItem']){const o=P[f];P[f]=function(k,...a){return o.call(this,own.includes(k)?room+':'+k:k,...a)}}})();
+(()=>{const post=async(u,b)=>{const r=await fetch('/api/'+u+location.search,{method:'POST',body:JSON.stringify(b)});if(!r.ok)throw{code:'server_'+r.status};return r};
 let state=null,subs=[];
 let leaving=false;const reload=()=>{leaving=true;location.reload()};
-const load=async()=>{if(leaving)return;const next=await(await fetch('/api/state')).json();if(leaving)return;
+const load=async()=>{if(leaving)return;const next=await(await fetch('/api/state'+location.search)).json();if(leaving)return;
 const hand=next.me.gm&&next.docs['gm/hand'];
 if(hand&&hand.to===next.me.id){leaving=true;try{for(const[k,v]of Object.entries(hand.local||{}))localStorage.setItem(k,JSON.stringify(v));localStorage.setItem('role','gm');await post('taken',{});alert('방장에게서 GM을 넘겨받았어요.');location.reload()}catch(e){leaving=false}return}
 if(state&&state.me.gm!==next.me.gm){reload();return}
 state=next;subs.forEach(f=>f())};
 window.netState=()=>state;
-const first=load().then(async()=>{if(location.search.includes('gm')&&!state.me.gm&&!state.hosted){const password=prompt('GM 비밀번호');if(password===null)return;try{await post('login',{password});localStorage.setItem('role','gm');await load()}catch(e){alert('비밀번호가 다르거나 이미 방장이 있어요')}}});
+const first=load().then(async()=>{if(/[?&]gm(&|$)/.test(location.search)&&!state.me.gm){const password=prompt('GM 비밀번호');if(password===null)return;try{await post('login',{password});localStorage.setItem('role','gm');await load()}catch(e){alert('비밀번호가 다릅니다')}}});
 const loop=()=>setTimeout(()=>load().catch(()=>{}).then(loop),1000);first.then(loop);
 const snap=p=>{const d=state.docs[p];return{id:p.split('/')[1],exists:!!d,data:()=>d,metadata:{fromCache:false}}};
 const watch=(make,key,fn)=>{let last;const run=()=>{if(!state)return;const k=key();if(k!==last){last=k;fn(make())}};subs.push(run);run()};
@@ -745,7 +748,7 @@ const say=t=>{B.log.unshift(t);B.log.length=Math.min(B.log.length,20)};
 let waiter=null;const before=window.landed;
 window.landed=(roll,text)=>{before(roll,text);if(waiter&&roll>=waiter.roll)waiter.done()};
 const settle=roll=>new Promise(ok=>{const t=setTimeout(ok,12000);waiter={roll,done:()=>{clearTimeout(t);waiter=null;ok()}}});
-const readTable=async()=>JSON.parse((await(await fetch('/api/state')).json()).docs['sheet/table'].json);
+const readTable=async()=>JSON.parse((await(await fetch('/api/state'+location.search)).json()).docs['sheet/table'].json);
 const announce=(table,text)=>db.doc('sheet/table').set({json:JSON.stringify({...table,text,note:true})});
 const wait=ms=>new Promise(r=>setTimeout(r,ms*RULES.speed));
 async function throwOne(d){await api('roll',{dice:[d]});const t=await readTable();await settle(t.roll);return t}
@@ -952,6 +955,12 @@ else{reset(main);main.style.margin='';if(wide)column(left,Math.floor((main.clien
 for(const d of [$('battle')])if(d.open){d.style.maxHeight='none';shrink(d,$('frame').clientHeight-8)}}
 setInterval(fit,250);addEventListener('resize',fit);fit();
 })();
+</script>
+<script>
+// ----- 방 표시, 초대, 나가기 -----
+(()=>{const code=new URLSearchParams(location.search).get('room').toUpperCase();
+const invite=act('방 '+code+' 초대',async()=>{const link=location.origin+'/?join='+code;try{await navigator.clipboard.writeText(link);invite.textContent='링크 복사됨'}catch(e){prompt('초대 링크',link)}setTimeout(()=>invite.textContent='방 '+code+' 초대',1500)});
+document.querySelector('.bar').append(invite,act('나가기',()=>location.href='/'))})();
 </script>
 </body>
 </html>
